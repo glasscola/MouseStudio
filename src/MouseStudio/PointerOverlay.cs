@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.Windows.Forms;
 using System.Drawing.Drawing2D;
 
@@ -9,6 +9,7 @@ internal sealed class PointerOverlay(int id, Color color) : Form
     private bool selected;
     internal bool IsNative;
     internal int Mode=1;
+    internal bool ShowNumber=true;
     protected override bool ShowWithoutActivation => true;
     protected override CreateParams CreateParams
     {
@@ -23,8 +24,14 @@ internal sealed class PointerOverlay(int id, Color color) : Form
     }
     internal void Place(Point point, bool active)
     {
-        Location = IsNative ? new(point.X + 16, point.Y + 18) : new(point.X - 2, point.Y - 2);
+        var location = IsNative ? new Point(point.X + 16, point.Y + 18) : new Point(point.X - 2, point.Y - 2);
+        if (Location != location) Location = location;
         if (selected != active) { selected = active; Invalidate(); }
+    }
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        Native.SetWindowDisplayAffinity(Handle, 0x11);
     }
     protected override void WndProc(ref Message m)
     {
@@ -42,12 +49,12 @@ internal sealed class PointerOverlay(int id, Color color) : Form
             using var fill = new SolidBrush(color); using var border = new Pen(Color.FromArgb(10, 16, 27), 2);
             e.Graphics.FillPolygon(fill, arrow); e.Graphics.DrawPolygon(border, arrow);
         }
-        if(Mode==1)
+        if(Mode==1 && ShowNumber)
         {
             using var font=new Font("Segoe UI",16,FontStyle.Bold);
             TextRenderer.DrawText(e.Graphics,id.ToString(),font,new Rectangle(IsNative?0:28,IsNative?0:34,52,52),color,TextFormatFlags.NoPadding);
         }
-        else if(IsNative)
+        else if(IsNative && Mode==0)
         {
             using var b=new SolidBrush(color);e.Graphics.FillPolygon(b,[new Point(2,2),new Point(2,24),new Point(19,16)]);
         }

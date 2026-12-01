@@ -5,6 +5,13 @@ namespace MouseLab5;
 
 internal static class Native
 {
+    internal delegate bool WindowVisitor(nint window, nint data);
+    [DllImport("user32.dll")] internal static extern bool EnumWindows(WindowVisitor visitor, nint data);
+    [DllImport("user32.dll")] internal static extern bool IsWindowVisible(nint window);
+    [DllImport("user32.dll")] internal static extern bool IsIconic(nint window);
+    [DllImport("user32.dll")] internal static extern bool GetClipCursor(out Rect bounds);
+    [DllImport("user32.dll")] internal static extern bool PrintWindow(nint window, nint dc, uint flags);
+    [DllImport("user32.dll")] internal static extern uint MapVirtualKey(uint code, uint mode);
     [DllImport("user32.dll")] internal static extern bool ReleaseCapture();
     [DllImport("user32.dll")] internal static extern nint SendMessage(nint hwnd,int message,nint wparam,nint lparam);
     [DllImport("user32.dll")] internal static extern bool SetCursorPos(int x,int y);
@@ -26,6 +33,9 @@ internal static class Native
     [DllImport("user32.dll")] internal static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] internal static extern bool IsWindow(nint hwnd);
     [DllImport("user32.dll")] internal static extern nint WindowFromPoint(Pt point);
+    [DllImport("user32.dll")] internal static extern bool ShowWindow(nint window, int command);
+    [DllImport("user32.dll")] internal static extern bool SetWindowDisplayAffinity(nint window, uint affinity);
+    [DllImport("user32.dll")] internal static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] internal static extern bool ScreenToClient(nint hwnd, ref Pt point);
     [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] internal static extern bool ClientToScreen(nint hwnd, ref Pt point);
     [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] internal static extern bool GetClientRect(nint hwnd, out Rect rect);

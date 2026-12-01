@@ -1,54 +1,39 @@
-# Mouse Studio
+# 멀티 마우스 매크로 v37
 
-다섯 번호의 마우스 위치와 자동화 프리셋을 관리하는 Windows 데스크톱 프로그램입니다.
+마우스 포인터를 1~5번으로 나눠 전환하고, 번호마다 다른 클릭·이미지 매크로를 연결하는 Windows 프로그램입니다.
+
+![멀티 마우스 매크로 v37 소개](docs/multi-mouse-macro-v37.png)
 
 ## 다운로드
 
-[최신 릴리스](https://github.com/glasscola/MouseStudio/releases/latest)에서 **MouseStudio-v1.0.0-win-x64.zip**을 내려받고 압축을 푼 다음, **app/MouseStudio.exe**를 실행하세요. Windows 64비트용이며 .NET 실행 환경이 포함되어 있습니다. ZIP 내부에서 바로 실행하지 말고 폴더 전체를 먼저 압축 해제하세요.
+[Windows 64비트용 최신 실행 파일](https://github.com/glasscola/MouseStudio/releases/latest/download/MouseStudio.exe)을 받아 실행하세요. 앱의 **설정 → 최신 버전 다운로드**에서도 같은 파일을 받을 수 있습니다.
 
-**[한국어 PDF 사용설명서](docs/Mouse-Studio-User-Guide-ko.pdf)** · [PDF 바로 다운로드](https://github.com/glasscola/MouseStudio/releases/latest/download/Mouse-Studio-User-Guide-ko.pdf)
+[한국어 PDF 사용설명서](https://github.com/glasscola/MouseStudio/releases/latest/download/Mouse-Studio-User-Guide-ko.pdf)는 초기 버전 기준입니다. v37의 기본 단축키와 사용 흐름은 아래에서 확인할 수 있습니다.
 
-사용설명서는 PDF로 제공합니다. ZIP에도 같은 PDF가 포함됩니다.
+## 사용하기
 
-## 주요 기능
+- **마우스 전환**은 `Ctrl+1`~`Ctrl+5`로 직접 조종할 번호를 바꿉니다. 앱은 번호마다 포인터 위치를 기억합니다.
+- **독립 조종**을 사용하려면 `내 마우스 → 연결 장치`에서 물리 마우스를 등록하고, 앱에 표시되는 `설치` 버튼으로 드라이버를 설치합니다. 독립 포인터 속도는 번호별로 25~300% 사이에서 조절합니다.
+- **클릭 매크로**는 클릭, 이동, 드래그, 스크롤, 키 입력, 대기 등을 순서대로 구성할 수 있습니다. 마우스·키보드 동작을 녹화해 추가할 수도 있습니다.
+- **이미지 매크로**는 화면에서 영역을 캡처하고, 이미지가 발견되면 실행할 동작을 설정합니다.
+- 편집기에서 매크로를 저장한 뒤 `매크로 연결`에서 실행할 마우스 번호를 선택합니다. 각 번호의 매크로를 따로 시작하거나 중지할 수 있습니다.
 
-- 1~5번 수동 전환과 번호별 위치 기억
-- 마우스마다 프리셋을 따로 연결하고 동시 실행
-- 클릭, 더블 클릭, 우클릭, 가운데 클릭, 이동, 드래그, 누르기, 스크롤, 딜레이
-- 동작별 실행 전·후 대기, 지정 횟수·무한 반복, 일시 정지·재개
-- F9 마우스 녹화와 편집
-- 프리셋 저장·검색·불러오기·이름 변경·복제·삭제
-- 색상·숫자·기본형 포인터와 번호별 대기 위치 표시
-- 저장한 위치 또는 각 마우스 위치 기준으로 실행
+| 기본 단축키 | 동작 |
+| --- | --- |
+| `Ctrl+1`~`Ctrl+5` | 해당 번호 직접 조종 |
+| `Ctrl+Alt+1`~`Ctrl+Alt+5` | 해당 번호 매크로 실행·중지 |
+| `F9` | 녹화 시작·종료 |
+| `F8` | 전체 매크로 중지 |
 
-**매크로 탭에서 저장 → 마우스 설정에서 프리셋 선택 → 실행** 순서로 사용합니다. 한 번호를 실행한 상태에서 다른 번호를 추가 실행할 수 있습니다.
-
-| 단축키 | 동작 |
-|---|---|
-| Alt+1~5 | 해당 번호를 수동으로 사용 |
-| Ctrl+Alt+1~5 | 연결된 프리셋 실행·중단 |
-| F9 | 녹화 시작·종료 |
-| F8 | 자동 실행 전체 중단 |
-
-## 입력 방식과 보관
-
-수동 조작은 실제 Windows 커서를 번호별 위치로 전환합니다. 시스템 커서를 다섯 개 생성하는 방식은 아닙니다. 백그라운드 자동화는 대상 창에 마우스 메시지를 보내므로, 대상 프로그램이 이를 지원해야 합니다. 모든 앱·게임에서 자동화가 동작하는 것은 아닙니다.
-
-개인 프리셋과 마우스별 연결은 `app`의 상위 폴더에 있는 `프리셋.json`에 보관됩니다. 업데이트할 때 이 파일을 보존하세요. 재실행 시 연결만 복원하며 매크로는 자동 실행하지 않습니다. 개인 설정은 저장소와 공식 배포 ZIP에 포함하지 않습니다.
+독립 포인터 입력은 대상 앱의 입력 처리 방식에 따라 지원 범위가 달라집니다. 개인 설정은 기본적으로 `%LOCALAPPDATA%\MouseStudio\사용자 설정`에 저장됩니다.
 
 ## 소스에서 빌드
 
-Windows와 .NET 10 SDK가 필요합니다.
+Windows, .NET 10 SDK, Python 3.12가 필요합니다.
 
 ```powershell
-dotnet restore src/MouseStudio/MouseStudio.csproj --configfile NuGet.Config
-dotnet build src/MouseStudio/MouseStudio.csproj -c Release --no-restore
-```
-
-배포 ZIP과 자체 동작 검증 결과는 다음 명령으로 만듭니다.
-
-```powershell
+python -m pip install -r original/ImageMacro/src/requirements.txt -r src/MouseStudio/Recognition/requirements.txt
 ./scripts/Publish-Windows.ps1
 ```
 
-스크립트는 `artifacts` 아래에 실행 환경을 포함한 Windows x64 ZIP, PDF, SHA-256 체크섬과 검증 결과를 만듭니다. 검증은 별도 수신 프로세스에서 클릭·이동·드래그·반복·다섯 작업의 병렬 실행·프리셋 보관을 확인합니다. 게임 전체의 호환성 검증은 포함하지 않습니다.
+스크립트는 `artifacts`에 Windows x64용 실행 파일, PDF, SHA-256 체크섬과 검증 결과를 생성합니다. 프로젝트 버전과 일치하는 태그를 푸시하면 GitHub Actions가 빌드와 검증을 거쳐 릴리스를 게시합니다.

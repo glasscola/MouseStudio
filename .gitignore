@@ -11,3 +11,5 @@ artifacts/
 매크로 보관함.json
 verification.json
 *.zip
+__pycache__/
+original/outputs/

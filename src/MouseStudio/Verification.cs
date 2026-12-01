@@ -10,18 +10,42 @@ internal sealed class Verification:Form
  PointerSlot? slot;MacroJob? job;int phase;long due,delayStart;bool basicPassed;JsonObject? pendingReport;int down,up,right,scroll;Native.Pt initialCursor; nint initialForeground;
  readonly int[] repeatCases=[1,2,5,0];int repeatCase,baseline,expected;bool repeatsPassed=true,infiniteKeptRunning;readonly JsonArray repeatResults=[];
  PointerSlot[] parallelSlots=[];MacroJob[] parallelJobs=[];Native.Pt parallelCursor;
+ int targetClicks;
+ internal const int ShowMarker=0x8057, HideMarker=0x8058, StallCapture=0x8059;
  protected override bool ShowWithoutActivation=>true;
  internal Verification(bool receiver,string value)
  {
   this.receiver=receiver;path=value;token=receiver?value:Guid.NewGuid().ToString("N");Text=(receiver?"MouseStudio.Check.":"MouseStudio.Coordinator.")+token;Opacity=0;ShowInTaskbar=false;ClientSize=new(300,220);
-  Controls.Add(qaLabel);qaLabel.Enabled=false;
+  if(!receiver || !Environment.GetCommandLineArgs().Contains("--receiver"))Controls.Add(qaLabel);
+  qaLabel.Enabled=false;
   Shown+=(_,_)=>{Native.GetCursorPos(out initialCursor);initialForeground=Native.GetForegroundWindow();if(!receiver)child=Process.Start(new ProcessStartInfo(Environment.ProcessPath!,"--receiver "+token){UseShellExecute=false,CreateNoWindow=true});};
-  timer.Tick+=(_,_)=>Tick();timer.Start();FormClosed+=(_,_)=>{timer.Dispose();if(child!=null&&!child.HasExited){var h=Native.FindWindow(null,"MouseStudio.Check."+token);if(h!=0)Native.PostMessage(h,0x10,0,0);}child?.Dispose();};
+  timer.Tick+=(_,_)=>Tick();timer.Start();FormClosed+=(_,_)=>{timer.Dispose();if(!receiver)WindowCapture.Shutdown();if(child!=null&&!child.HasExited){var h=Native.FindWindow(null,"MouseStudio.Check."+token);if(h!=0)Native.PostMessage(h,0x10,0,0);}child?.Dispose();};
  }
  protected override void WndProc(ref Message m)
  {
+  if(receiver&&m.Msg==ShowMarker){targetClicks=1;Invalidate();Native.SetProp(Handle,"MarkerShown",1);return;}
+  if(receiver&&m.Msg==HideMarker){targetClicks=0;Invalidate();Native.RemoveProp(Handle,"MarkerShown");return;}
+  if(receiver&&m.Msg==StallCapture){Native.SetProp(Handle,"StallReady",1);Thread.Sleep(12000);return;}
+  if(receiver&&m.Msg is 0x317 or 0x318)
+  {
+   using var graphics=System.Drawing.Graphics.FromHdc(m.WParam);
+   graphics.Clear(System.Drawing.Color.SteelBlue);
+   if(targetClicks!=0)DrawMarker(graphics,120,60);
+   m.Result=1;
+   return;
+  }
+  if(receiver&&m.Msg==0x100){Native.SetProp(Handle,"VerifiedKey",m.WParam);return;}
+  if(receiver&&m.Msg==0x201 && (int)m.LParam >= (int)Native.Pack(10,30) && (int)m.LParam <= (int)Native.Pack(40,30))
+   Native.SetProp(Handle,"RepeatTrace"+down,(int)m.LParam & 0xffff);
+  if(receiver&&m.Msg==0x201 && (int)m.LParam==(int)Native.Pack(128,68))
+   Native.SetProp(Handle,"ImageClicks",Native.GetProp(Handle,"ImageClicks")+1);
   if(receiver){if(m.Msg is Native.WM_LBUTTONDOWN or 0x203){down++;qaLabel.Text=$"누름 {down} / 놓음 {up}";Native.SetProp(Handle,"Down",down);Native.SetProp(Handle,"LastDownAt",(nint)Environment.TickCount64);m.Result=0;return;}if(m.Msg==Native.WM_LBUTTONUP){up++;qaLabel.Text=$"누름 {down} / 놓음 {up}";Native.SetProp(Handle,"Up",up);m.Result=0;return;}if(m.Msg==0x204){right++;Native.SetProp(Handle,"Right",right);m.Result=0;return;}if(m.Msg==0x20a){scroll++;Native.SetProp(Handle,"Scroll",scroll);m.Result=0;return;}if(m.Msg==Native.WM_MOUSEMOVE){m.Result=0;return;}}
   base.WndProc(ref m);
+ }
+ protected override void OnPaint(PaintEventArgs e)
+ {
+  base.OnPaint(e);
+  if(receiver&&targetClicks!=0)DrawMarker(e.Graphics,120,60);
  }
  void Tick()
  {
@@ -61,7 +85,9 @@ internal sealed class Verification:Form
    long clickDelay=(long)Native.GetProp(slot!.Target,"LastDownAt")-delayStart;
    bool delays=clickDelay>=350&&Environment.TickCount64-delayStart>=600&&(int)Native.GetProp(slot.Target,"Down")==16;
    Native.GetCursorPos(out var saved);var bank=new PointerBank();var manual=new List<bool>();
-   try{for(int i=0;i<5;i++){bank.Positions[i]=new(saved.X+i,saved.Y+i);bool changed=bank.Switch(i+1,false);Native.GetCursorPos(out var actual);manual.Add(changed&&actual.X==saved.X+i&&actual.Y==saved.Y+i);}}finally{Native.SetCursorPos(saved.X,saved.Y);}
+   var workArea=Screen.FromPoint(new System.Drawing.Point(saved.X,saved.Y)).WorkingArea;
+   if(Native.GetClipCursor(out var clip))workArea=System.Drawing.Rectangle.Intersect(workArea,System.Drawing.Rectangle.FromLTRB(clip.Left,clip.Top,clip.Right,clip.Bottom));
+   try{for(int i=0;i<5;i++){var point=new System.Drawing.Point(workArea.Left+workArea.Width/2+i,workArea.Top+workArea.Height/2);bank.Positions[i]=point;bool changed=bank.Switch(i+1,false);Native.GetCursorPos(out var actual);manual.Add(changed&&actual.X==point.X&&actual.Y==point.Y);}}finally{Native.SetCursorPos(saved.X,saved.Y);}
    Native.GetCursorPos(out var finalCursor);
    var result=new{passed=basicPassed&&delays&&manual.All(v=>v),mouseActionsPassed=basicPassed,standaloneDelayAndBeforeAfterPassed=delays,actualClickDelayMs=clickDelay,manualSwitch1to5=manual,manualSwitchRequiresTarget=false,separateProcess=child!.Id!=Environment.ProcessId,cursorRestoredAfterManualCheck=finalCursor.X==saved.X&&finalCursor.Y==saved.Y,scope="Real interprocess mouse messages and five native cursor position switches. No game or user app was clicked."};
    pendingReport=JsonSerializer.SerializeToNode(result)!.AsObject();
@@ -156,8 +182,60 @@ internal sealed class Verification:Form
    int clicks=(int)Native.GetProp(slot!.Target,"Down")-baseline,releases=(int)Native.GetProp(slot.Target,"Up")-up;
    bool ok=clicks==11&&releases==11&&parallelJobs[0].Completed==3&&parallelJobs[1].Completed==4;
    pendingReport!["mouse2And3PreparedParallelPassed"]=ok;pendingReport["mouse2And3ActualPresses"]=clicks;pendingReport["mouse2And3ActualReleases"]=releases;
-   pendingReport["passed"]=pendingReport["passed"]!.GetValue<bool>()&&ok;WriteReport();
+   pendingReport["passed"]=pendingReport["passed"]!.GetValue<bool>()&&ok;
+   var image=new MacroStep{Action="이미지 기다리기",Value=5000,DelayAfter=0,Threshold=100};
+   if(!Routing.CaptureClient(image,slot.Target,0,0)){Finish(false,"image_target");return;}
+   using var marker=new System.Drawing.Bitmap(16,16);
+   using(var g=System.Drawing.Graphics.FromImage(marker))DrawMarker(g,0,0);
+   using var bytes=new MemoryStream();marker.Save(bytes,System.Drawing.Imaging.ImageFormat.Png);
+   image.Template=Convert.ToBase64String(bytes.ToArray());
+   var imageClick=StudioWindow.CreateImageClickJob(image,"왼쪽",false);
+   var found=imageClick.Steps[1];
+   var key=JsonSerializer.Deserialize<MacroStep>(JsonSerializer.Serialize(found))!;key.Action="키 입력";key.Keys=[0x41];
+   var quick=new MacroStep{Action="클릭",DelayAfter=0};
+   if(!Routing.CaptureClient(quick,slot.Target,60,50)){Finish(false,"quick_target");return;}
+   imageClick.Steps.Add(key);
+   parallelJobs=[imageClick,new(){Steps=[quick],Repeat=30,Interval=30}];
+   foreach(var test in parallelJobs)
+    if(!MacroPreparation.TryPrepare(test,null,new(0,0),out var error)){Finish(false,error);return;}
+   parallelSlots=[new(2){Running=true},new(3){Running=true}];
+   baseline=(int)Native.GetProp(slot.Target,"Down");
+   due=now+300;phase=16;
   }
+  else if(phase is 16 or 17)
+  {
+   for(int i=0;i<2;i++)if(parallelSlots[i].Running)parallelJobs[i].Tick(parallelSlots[i],now);
+   if(phase==16&&now>=due)
+   {
+    pendingReport!["clickedWhileWaitingForImage"]=(int)Native.GetProp(slot!.Target,"Down")>baseline&&parallelSlots[0].Running;
+    Native.PostMessage(slot!.Target,ShowMarker,0,0);phase=17;
+   }
+   if(phase==17&&parallelSlots.All(s=>!s.Running)){due=now+150;phase=18;}
+  }
+  else if(phase==18&&now>=due)
+  {
+   int count=(int)Native.GetProp(slot!.Target,"Down")-baseline;
+   int imageCount=(int)Native.GetProp(slot.Target,"ImageClicks");
+   bool key=(int)Native.GetProp(slot.Target,"VerifiedKey")==0x41;
+   var blocked=new MacroJob{Steps=parallelJobs[1].Steps,Resolver=Routing.Resolve,Protected=_=>true};
+   var guarded=new PointerSlot(4){Running=true};
+   blocked.Tick(guarded,now);
+   bool protectedPassed=!guarded.Running&&guarded.Sent==0;
+   pendingReport!["imagePositionClicks"]=imageCount;
+   pendingReport["independentQuickClicks"]=count-imageCount;
+   pendingReport["keyboardDelivered"]=key;
+   pendingReport["protectedTargetBlocked"]=protectedPassed;
+   pendingReport["imageSlotStatus"]=parallelSlots[0].Status;
+   pendingReport["passed"]=pendingReport["passed"]!.GetValue<bool>()&&pendingReport["clickedWhileWaitingForImage"]!.GetValue<bool>()&&
+    count==31&&imageCount==1&&key&&protectedPassed;
+   WriteReport();
+  }
+ }
+ internal static void DrawMarker(System.Drawing.Graphics graphics,int x,int y)
+ {
+  graphics.FillRectangle(System.Drawing.Brushes.Gold,x,y,16,16);
+  graphics.FillRectangle(System.Drawing.Brushes.Maroon,x+3,y+3,6,10);
+  graphics.FillRectangle(System.Drawing.Brushes.Navy,x+9,y+8,7,6);
  }
  void WriteReport(){File.WriteAllText(path,pendingReport!.ToJsonString(new JsonSerializerOptions{WriteIndented=true}));Close();}
  void Finish(bool ok,string reason){File.WriteAllText(path,JsonSerializer.Serialize(new{passed=ok,reason}));Close();}

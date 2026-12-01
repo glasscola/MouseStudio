@@ -17,7 +17,6 @@ internal sealed class PointerSlot(int id)
     internal Delivery Delivery = Delivery.Data;
     internal bool Running;
     internal int Interval = 300;
-    internal long NextDue;
     internal long Sent, ForegroundChanges, CursorChanges;
     internal string Status = "대상 미연결";
     internal bool IsTest;

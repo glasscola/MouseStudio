@@ -6,15 +6,28 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>MouseStudio</AssemblyName>
+    <AssemblyName>멀티 마우스 매크로</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
-    <Product>Mouse Studio</Product>
+    <Version>37.0.0</Version>
+    <DefineConstants>$(DefineConstants);MOUSESTUDIO</DefineConstants>
+    <Product>멀티 마우스 매크로</Product>
+    <ApplicationIcon>Assets\MultiMouse.ico</ApplicationIcon>
     <Description>Five independent mouse profiles and reusable automation presets for Windows.</Description>
     <Authors>glasscola</Authors>
     <RepositoryUrl>https://github.com/glasscola/MouseStudio</RepositoryUrl>
     <PublishTrimmed>false</PublishTrimmed>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\MultiMouse.png" />
+    <Compile Include="../../original/AutoMacro/Recording.cs" Link="Original/AutoMacro/Recording.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OriginalPayloadRoot)' != ''">
+    <Content Include="$(OriginalPayloadRoot)/**/*"
+             Link="Original/%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToPublishDirectory="PreserveNewest"
+             CopyToOutputDirectory="Never" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(IndependentMousePackage)' != ''">
+    <EmbeddedResource Include="$(IndependentMousePackage)" LogicalName="MouseStudio.Interception.zip"/>
+  </ItemGroup>
 </Project>
